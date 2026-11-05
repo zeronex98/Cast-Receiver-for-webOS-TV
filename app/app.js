@@ -95,6 +95,7 @@
   var status = null;            // last /status snapshot
   var lastRev = -1;
   var pollBackoff = 0;
+  var pollActive = false;       // a long-poll request is in flight
 
   var lastFingerprint = "";
   var lastTransportApplied = "";
@@ -457,9 +458,15 @@
   }
 
   function startPolling() {
+    if (!BASE || pageHidden || pollActive) {
+      pollActive = false;
+      return;
+    }
+    pollActive = true;
     var waitSeconds = 10;
     var path = BASE + "/status?light=1" + (lastRev >= 0 ? "&rev=" + lastRev + "&wait=" + waitSeconds : "");
     request("GET", path, undefined, function (data) {
+      pollActive = false;
       if (data && data.returnValue) {
         offlineNotified = false;
         pollBackoff = 0;
@@ -1465,7 +1472,11 @@
         }
         return;
       }
-      /* Back in foreground: repaint from the latest snapshot. */
+      /* Back in foreground: resume polling and repaint from the latest
+       * snapshot. Polling is suspended while hidden to save standby CPU. */
+      if (!pollActive) {
+        startPolling();
+      }
       if (status) {
         applyStatus(status);
       }
@@ -1650,7 +1661,7 @@
     debugLog("boot", "front-end starting; lunaAvailable=" + lunaAvailable);
     bindPlayerEvents();
     bindUi();
-    el.footerVersion.textContent = "v0.0.6";
+    el.footerVersion.textContent = "v0.0.7";
 
     if (!lunaAvailable) {
       lunaAudioOk = false;

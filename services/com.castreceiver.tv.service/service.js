@@ -28,7 +28,7 @@ var service = new Service("com.castreceiver.tv.service");
 
 /* ============================ Constants ============================ */
 
-var VERSION = "0.0.6";
+var VERSION = "0.0.7";
 var STARTED_AT = Date.now();
 
 /* Development mode: keep verbose logs for debugging. Logs are visible
@@ -55,6 +55,13 @@ var DEVICE_UDN = "uuid:" + crypto.createHash("md5").update("webos-castreceiver-"
 var MODEL_NAME = "";
 var DEVICE_NAME = "LG电视·投屏助手";
 var CUSTOM_NAME_FILE = path.join(__dirname, "device-name.json");
+
+/* Background standby: the TV front-end polls /status?light=1 only while it is
+ * in the foreground. When a cast arrives with no recent poll, the service
+ * launches the app so the media is actually shown (and can wake the screen). */
+var APP_ID = "com.castreceiver.tv";
+var appLastPollAt = 0;
+var appLastLaunchAt = 0;
 
 /* WiFi sharing: SSID auto-detected from the TV; password is user-entered
  * (the OS never exposes saved WiFi passwords). Persisted in settings.json.
@@ -422,6 +429,89 @@ function holdServiceAlive() {
   }
 }
 
+/* The app's long poll (light=1) is its foreground heartbeat. */
+function noteAppPoll() {
+  appLastPollAt = Date.now();
+}
+
+/* Bring the TV app to the foreground (or start it) when a cast arrives
+ * while it is closed/backgrounded. Rate limited, and skipped while the app
+ * is actively polling so foreground casts behave exactly as before. */
+function launchAppForCast(reason) {
+  var now = Date.now();
+  if (now - appLastLaunchAt < 6000) {
+    return;
+  }
+  /* Fast path: a poll within 5 seconds means the app is certainly foreground. */
+  if (appLastPollAt && now - appLastPollAt < 5000) {
+    return;
+  }
+  var stalePoll = !appLastPollAt || now - appLastPollAt > 30000;
+  appLastLaunchAt = now;
+  debugLog("boot", "cast while app inactive -> checking foreground (" + reason + ")");
+
+  var doLaunch = function () {
+    try {
+      debugLog("boot", "launching " + APP_ID);
+      service.call("luna://com.webos.applicationManager/launch", {
+        id: APP_ID,
+        params: {}
+      }, function (response) {
+        var payload = (response && response.payload) || {};
+        debugLog("boot", "app launch: returnValue=" + payload.returnValue +
+          " error=" + (payload.errorText || "none"));
+      });
+    } catch (error) {
+      debugLog("boot", "app launch failed: " + (error && error.message));
+    }
+  };
+
+  if (typeof service.call !== "function") {
+    return;
+  }
+  var decided = false;
+  var fallback = setTimeout(function () {
+    if (decided) {
+      return;
+    }
+    decided = true;
+    if (stalePoll) {
+      doLaunch();
+    }
+  }, 1200);
+  try {
+    service.call("luna://com.webos.applicationManager/getForegroundAppInfo", {}, function (response) {
+      if (decided) {
+        return;
+      }
+      decided = true;
+      clearTimeout(fallback);
+      var payload = (response && response.payload) || {};
+      if (payload.appId) {
+        debugLog("boot", "foreground app: " + payload.appId);
+        if (payload.appId === APP_ID) {
+          appLastPollAt = Date.now();
+          return;
+        }
+        doLaunch();
+        return;
+      }
+      debugLog("boot", "foreground app unknown (" + (payload.errorText || "no appId") + ")");
+      if (stalePoll) {
+        doLaunch();
+      }
+    });
+  } catch (error) {
+    if (!decided) {
+      decided = true;
+      clearTimeout(fallback);
+      if (stalePoll) {
+        doLaunch();
+      }
+    }
+  }
+}
+
 /* ============================ Luna methods ============================ */
 
 function registerLunaMethods() {
@@ -615,6 +705,10 @@ function handleStatusRequest(req, res, query) {
   var waitSeconds = parsePositiveInt(query.wait, 0);
   var rev = parsePositiveInt(query.rev, -1);
   var light = query.light === "1";
+
+  if (light) {
+    noteAppPoll();
+  }
 
   if (waitSeconds <= 0 || rev < 0 || state.rev !== rev) {
     return sendJson(res, 200, buildStatusFor(light));
@@ -1020,6 +1114,9 @@ function scheduleAliveBurst(delay) {
     ssdpState.aliveTimer = setInterval(function () {
       scheduleAliveBurst(0);
     }, SSDP_ALIVE_INTERVAL_MS);
+    if (typeof ssdpState.aliveTimer.unref === "function") {
+      ssdpState.aliveTimer.unref();
+    }
   }
 }
 
@@ -1087,6 +1184,7 @@ function handleAvTransportControl(action, body, res) {
       state.transportStatus = TRANSPORT_STATUS_OK;
       debugLog("soap", "Play (external)");
       setTransportState("PLAYING", "external");
+      launchAppForCast("Play");
     }
     return sendSoapResponse(res, emptyActionResponse("u:PlayResponse", AVTRANSPORT_TYPE));
   }
@@ -1229,6 +1327,10 @@ function handleSetAvTransportUri(body, isNext, res) {
     " url=" + media.url.slice(0, 120));
 
   markExternalCommand();
+
+  if (!isNext) {
+    launchAppForCast("SetAVTransportURI");
+  }
 
   if (isNext) {
     state.nextMedia = media;
@@ -1583,6 +1685,7 @@ function playSingleMedia(media, autoplay) {
   state.lastPositionAt = Date.now();
   state.transportState = autoplay ? "PLAYING" : "STOPPED";
   touchState(["AVTransport", "ConnectionManager"], true);
+  launchAppForCast("renderer play");
 }
 
 function replaceQueue(items, autoplay) {
