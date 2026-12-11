@@ -1,9 +1,9 @@
 {
-  "id": "com.castreceiver.tv.service",
+  "id": "io.github.zeronex98.castreceiver.service",
   "description": "Cast Receiver: DLNA/UPnP renderer background service",
   "services": [
     {
-      "name": "com.castreceiver.tv.service"
+      "name": "io.github.zeronex98.castreceiver.service"
     }
   ]
 }

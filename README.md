@@ -150,7 +150,7 @@
 │   └── controller-simulator.js     # 手机投屏模拟器（本地端到端测试）
 ├── dist/                           # ares-package 构建输出
 ├── docs/AIRPLAY_BRIDGE.md          # AirPlay 桥接方案（root + UxPlay）
-└── services/com.castreceiver.tv.service/
+└── services/io.github.zeronex98.castreceiver.service/
     ├── service.js                  # 后台服务（SSDP + UPnP + HTTP + Luna）
     ├── remote.html                 # 手机遥控页（由服务在 HTTP 端口提供）
     ├── services.json               # Luna 服务声明
@@ -174,9 +174,9 @@
 3. 下载本仓库，打包安装：
 
    ```bash
-   ares-package ./app ./services/com.castreceiver.tv.service -o dist
-   ares-install --device tv ./dist/com.castreceiver.tv_<版本>_all.ipk
-   ares-launch --device tv com.castreceiver.tv
+   ares-package ./app ./services/io.github.zeronex98.castreceiver.service -o dist
+   ares-install --device tv ./dist/io.github.zeronex98.castreceiver_<版本>_all.ipk
+   ares-launch --device tv io.github.zeronex98.castreceiver
    ```
 
 4. 打开「投屏助手」并保持前台：手机 App 点投屏按钮选本电视，或扫待机页二维码用网页遥控器
@@ -196,14 +196,14 @@
 
 1. 从 LG 开发者网站下载 webOS TV Simulator
 2. 主窗口「Open App」选择本项目的 `app/` 目录（含 appinfo.json 的目录即可）
-3. 「Open Service」选择 `services/com.castreceiver.tv.service/` 目录
+3. 「Open Service」选择 `services/io.github.zeronex98.castreceiver.service/` 目录
 4. 模拟器会自动安装 `webos-service` 垫片，让 JS 服务在桌面运行
 
 **命令行 + 投屏模拟器**
 
 ```bash
 # 1. 启动后台服务（需要 webos-service 模块或其垫片）
-cd services/com.castreceiver.tv.service
+cd services/io.github.zeronex98.castreceiver.service
 node service.js
 
 # 2. 浏览器直接打开 app/index.html 预览电视端 UI
@@ -241,10 +241,10 @@ node scripts/gen-assets.js
 
 ```bash
 # 前端 console（同时附带 DevTools）
-ares-inspect --device tv com.castreceiver.tv
+ares-inspect --device tv io.github.zeronex98.castreceiver
 
 # 后台服务日志（经 syslog，也可在电视「开发者模式 → Log Viewer」查看）
-ares-inspect --device tv --service com.castreceiver.tv.service
+ares-inspect --device tv --service io.github.zeronex98.castreceiver.service
 ```
 
 ## 接口一览
@@ -272,7 +272,7 @@ ares-inspect --device tv --service com.castreceiver.tv.service
 
 所有 `/renderer/*` 接口的响应都是最新状态（等同 `/status`）。
 
-### Luna（`luna://com.castreceiver.tv.service/`，仅电视本机）
+### Luna（`luna://io.github.zeronex98.castreceiver.service/`，仅电视本机）
 
 | 方法 | 说明 |
 | --- | --- |
@@ -291,8 +291,8 @@ ares-inspect --device tv --service com.castreceiver.tv.service
 
    ```bash
    # 关闭（在电视侧执行，也可用 Dev Manager：Close app）
-   luna-send-pub -n 1 luna://com.webos.applicationManager/close '{"appId":"com.castreceiver.tv"}'
-   ares-launch --device tv com.castreceiver.tv
+   luna-send-pub -n 1 luna://com.webos.applicationManager/close '{"appId":"io.github.zeronex98.castreceiver"}'
+   ares-launch --device tv io.github.zeronex98.castreceiver
    ```
 
 2. **JS 服务需要一次「唤起」**：webOS 的按需服务在应用首次调用 Luna 时启动。本服务启动后会在平台内持有一个常驻 activity，因此之后不会再被 5 秒闲置定时器回收；应用侧同时保留 Luna 订阅作为第二重保活。

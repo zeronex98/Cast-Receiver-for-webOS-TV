@@ -13,7 +13,7 @@
   "use strict";
 
   /* Development mode: keep console logs for debugging. Visible via
-   * `ares-inspect --device tv com.castreceiver.tv`. Flip to false for a
+   * `ares-inspect --device tv io.github.zeronex98.castreceiver`. Flip to false for a
    * quiet production build. */
   var DEBUG = true;
 
@@ -424,7 +424,7 @@
 
   function resolveBase(done) {
     /* 1. Ask the background service over Luna (most reliable). */
-    lunaRequest("luna://com.castreceiver.tv.service", "status", {}, function (response) {
+    lunaRequest("luna://io.github.zeronex98.castreceiver.service", "status", {}, function (response) {
       if (response && response.service && response.service.base) {
         debugLog("boot", "base via luna: " + response.service.base);
         done(response.service.base);
@@ -1497,7 +1497,7 @@
     if (!lunaAvailable) {
       return;
     }
-    lunaRequest("luna://com.castreceiver.tv.service", "status", { subscribe: true }, function (response) {
+    lunaRequest("luna://io.github.zeronex98.castreceiver.service", "status", { subscribe: true }, function (response) {
       if (response && response.returnValue && !BASE) {
         /* HTTP channel down: luna push as fallback, and adopt the
          * service base URL it carries */
@@ -1648,7 +1648,7 @@
     }
     /* Fetch the password over Luna (never exposed on the HTTP API); if the
      * channel is unavailable, still draw an SSID-only QR. */
-    lunaRequest("luna://com.castreceiver.tv.service", "wifi", {}, function (response) {
+    lunaRequest("luna://io.github.zeronex98.castreceiver.service", "wifi", {}, function (response) {
       drawWifiQr(wifi.ssid, (response && response.password) || "");
     }, function () {
       drawWifiQr(wifi.ssid, "");
@@ -1661,7 +1661,7 @@
     debugLog("boot", "front-end starting; lunaAvailable=" + lunaAvailable);
     bindPlayerEvents();
     bindUi();
-    el.footerVersion.textContent = "v0.0.7";
+    el.footerVersion.textContent = "v0.1.0";
 
     if (!lunaAvailable) {
       lunaAudioOk = false;

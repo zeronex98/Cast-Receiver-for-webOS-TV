@@ -6,8 +6,8 @@
  * Touches:
  *   - app/appinfo.json
  *   - packageinfo.json
- *   - services/com.castreceiver.tv.service/package.json
- *   - services/com.castreceiver.tv.service/service.js  (VERSION constant)
+ *   - services/io.github.zeronex98.castreceiver.service/package.json
+ *   - services/io.github.zeronex98.castreceiver.service/service.js  (VERSION constant)
  *   - app/app.js                                       (footer text)
  *   - app/index.html                                   (static footer text)
  */
@@ -45,7 +45,7 @@ function patchFile(relative, pattern, replacement) {
 }
 
 /* JSON metadata */
-["app/appinfo.json", "packageinfo.json", "services/com.castreceiver.tv.service/package.json"].forEach(function (relative) {
+["app/appinfo.json", "packageinfo.json", "services/io.github.zeronex98.castreceiver.service/package.json"].forEach(function (relative) {
   var data = readJson(relative);
   data.version = version;
   writeJson(relative, data);
@@ -54,7 +54,7 @@ function patchFile(relative, pattern, replacement) {
 
 /* Service VERSION constant */
 patchFile(
-  "services/com.castreceiver.tv.service/service.js",
+  "services/io.github.zeronex98.castreceiver.service/service.js",
   /var VERSION = "\d+\.\d+\.\d+";/,
   'var VERSION = "' + version + '";'
 );

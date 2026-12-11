@@ -150,7 +150,7 @@ phone cast app ──SOAP(AVTransport/RenderingControl)──► JS service ◄�
 │   └── controller-simulator.js     # Phone-cast simulator (local end-to-end test)
 ├── dist/                           # ares-package build output
 ├── docs/AIRPLAY_BRIDGE.md          # AirPlay bridge plan (root + UxPlay)
-└── services/com.castreceiver.tv.service/
+└── services/io.github.zeronex98.castreceiver.service/
     ├── service.js                  # Background service (SSDP + UPnP + HTTP + Luna)
     ├── remote.html                 # Mobile web remote (served by the service)
     ├── services.json               # Luna service declaration
@@ -174,9 +174,9 @@ phone cast app ──SOAP(AVTransport/RenderingControl)──► JS service ◄�
 3. Clone this repository, then build and install:
 
    ```bash
-   ares-package ./app ./services/com.castreceiver.tv.service -o dist
-   ares-install --device tv ./dist/com.castreceiver.tv_<version>_all.ipk
-   ares-launch --device tv com.castreceiver.tv
+   ares-package ./app ./services/io.github.zeronex98.castreceiver.service -o dist
+   ares-install --device tv ./dist/io.github.zeronex98.castreceiver_<version>_all.ipk
+   ares-launch --device tv io.github.zeronex98.castreceiver
    ```
 
 4. Open "Cast Receiver" (投屏助手) and keep it in the foreground: tap the cast button in your phone app and pick this TV, or scan the idle-page QR code for the web remote
@@ -196,14 +196,14 @@ phone cast app ──SOAP(AVTransport/RenderingControl)──► JS service ◄�
 
 1. Download a webOS TV Simulator from the LG Developer site
 2. "Open App" → select this project's `app/` directory (any directory containing appinfo.json)
-3. "Open Service" → select `services/com.castreceiver.tv.service/`
+3. "Open Service" → select `services/io.github.zeronex98.castreceiver.service/`
 4. The simulator auto-installs the `webos-service` shim so the JS service runs on the desktop
 
 **CLI + cast simulator**
 
 ```bash
 # 1. Start the background service (needs the webos-service module or a shim)
-cd services/com.castreceiver.tv.service
+cd services/io.github.zeronex98.castreceiver.service
 node service.js
 
 # 2. Preview the TV UI by opening app/index.html in a browser
@@ -241,10 +241,10 @@ Both the app and the service ship in **DEBUG mode**, emitting categorized logs:
 
 ```bash
 # Front-end console (with DevTools)
-ares-inspect --device tv com.castreceiver.tv
+ares-inspect --device tv io.github.zeronex98.castreceiver
 
 # Service logs (via syslog; also visible in Developer Mode → Log Viewer)
-ares-inspect --device tv --service com.castreceiver.tv.service
+ares-inspect --device tv --service io.github.zeronex98.castreceiver.service
 ```
 
 ## API reference
@@ -272,7 +272,7 @@ ares-inspect --device tv --service com.castreceiver.tv.service
 
 Every `/renderer/*` response is the latest full state (same shape as `/status`).
 
-### Luna (`luna://com.castreceiver.tv.service/`, local apps only)
+### Luna (`luna://io.github.zeronex98.castreceiver.service/`, local apps only)
 
 | Method | Description |
 | --- | --- |
@@ -291,8 +291,8 @@ Several webOS platform behaviors matter when iterating on real hardware:
 
    ```bash
    # Close (run on the TV, or use Dev Manager → Close app)
-   luna-send-pub -n 1 luna://com.webos.applicationManager/close '{"appId":"com.castreceiver.tv"}'
-   ares-launch --device tv com.castreceiver.tv
+   luna-send-pub -n 1 luna://com.webos.applicationManager/close '{"appId":"io.github.zeronex98.castreceiver"}'
+   ares-launch --device tv io.github.zeronex98.castreceiver
    ```
 
 2. **The JS service needs one "wake-up"**: webOS starts on-demand services when an app first calls them over Luna. This service holds a persistent activity once started, so it survives the 5-second idle reaper; the front-end also keeps a Luna subscription as a second keep-alive.

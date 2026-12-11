@@ -10,8 +10,8 @@ npm-debug.log*
 Thumbs.db
 
 # Runtime persistence files created next to the service when run locally
-services/com.castreceiver.tv.service/device-name.json
-services/com.castreceiver.tv.service/settings.json
+services/io.github.zeronex98.castreceiver.service/device-name.json
+services/io.github.zeronex98.castreceiver.service/settings.json
 
 # Logs
 *.log

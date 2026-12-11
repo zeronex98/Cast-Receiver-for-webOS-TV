@@ -24,11 +24,11 @@ var url = require("url");
 var path = require("path");
 var Service = require("webos-service");
 
-var service = new Service("com.castreceiver.tv.service");
+var service = new Service("io.github.zeronex98.castreceiver.service");
 
 /* ============================ Constants ============================ */
 
-var VERSION = "0.0.7";
+var VERSION = "0.1.0";
 var STARTED_AT = Date.now();
 
 /* Development mode: keep verbose logs for debugging. Logs are visible
@@ -59,7 +59,7 @@ var CUSTOM_NAME_FILE = path.join(__dirname, "device-name.json");
 /* Background standby: the TV front-end polls /status?light=1 only while it is
  * in the foreground. When a cast arrives with no recent poll, the service
  * launches the app so the media is actually shown (and can wake the screen). */
-var APP_ID = "com.castreceiver.tv";
+var APP_ID = "io.github.zeronex98.castreceiver";
 var appLastPollAt = 0;
 var appLastLaunchAt = 0;
 
